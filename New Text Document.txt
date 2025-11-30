@@ -1,0 +1,243 @@
+1. High-level plan (phases)
+
+
+Phase A — Design & core algorithm (backend-first)
+
+Data model & validation (Django model + serializer)
+
+Scoring engine (scoring.py): implement the “Smart Balance” algorithm + presets for the other strategies
+
+API endpoints + unit tests: /api/tasks/analyze/ and /api/tasks/suggest/
+
+Utility features: circular-dependency detection, input sanitization, configurable weights
+
+
+2. Phase B — Frontend (simple, functional UI)
+
+Input section: single-task form + bulk JSON paste + “Analyze Tasks” button
+
+Output section: sorted list, scores, explanations, color-coded priority indicators
+
+Sorting strategy toggle (Fastest Wins / High Impact / Deadline Driven / Smart Balance) wired to backend preset weights
+
+Validation, loading states, responsive layout, error handling
+
+
+3. Phase C — Polish, tests, docs
+
+Add tests (backend scoring edge cases, dependency cycles)
+
+README + run instructions
+
+Small UX polish (tooltips, copy for score explanation)
+
+
+
+A. Detailed step-by-step plan (what to build, why, and acceptance criteria)
+
+
+Phase A — Backend (priority)
+A1. Define Task model & serializer
+
+What: Django model with fields: title (str), due_date (DateField), estimated_hours (float), importance (int), dependencies (ManyToMany or JSON list); serializer for validation accepting the JSON shape you provided.
+Why: canonical source of truth and input validation.
+Acceptance: model migrates OK; serializer rejects invalid data and returns helpful error messages.
+
+A2. Input validation rules
+
+title required and non-empty
+
+due_date optional but if present must be parseable; accept ISO YYYY-MM-DD
+
+estimated_hours positive number (>0) — allow 0.25 increments
+
+importance must be int 1–10, default 5 if missing
+
+dependencies list of task IDs (validate references exist in the input batch)
+Acceptance: bad input returns 400 and a readable JSON error.
+
+A3. Circular dependency detection
+
+What: run a cycle detection (DFS / Kahn’s algorithm) on dependency graph of provided tasks.
+Why: cycles make priority undefined — we must detect & report them.
+Behavior: if cycle detected, endpoint returns 400 with details of cycle (task IDs path). Optionally provide a force=true param to break ties (not required initially).
+Acceptance: cycles detected reliably on small graphs in tests.
+
+A4. Scoring engine (scoring.py)
+
+Scoring factors & normalization (recommendation):
+
+We'll build normalized sub-scores each in [0,1], then combine with weights:
+
+Urgency (U) — based on days until due:
+
+If due_date missing → moderate urgency (e.g., 0.3)
+
+days_left = (due_date - today).days
+
+If days_left < 0 → treat as past due and map to high urgency, e.g. U = min(1, 1 + (-days_left)/30) — ensures past-due above 1 but we'll clamp to 1 as max.
+
+Otherwise U = max(0, (max_days - days_left) / max_days), where max_days is a normalization constant (e.g., 30 days)
+
+Importance (I) — importance / 10 → maps naturally to [0,1]
+
+Effort (E) — lower estimated_hours → higher quick-win score: E = 1 - (min(estimated_hours, cap) / cap), where cap (e.g., 16 hours) prevents extreme values. So 0.5h -> high E ~1, 8h -> 0.5
+
+Dependency impact (D) — count how many tasks depend (transitively) on this task. Normalize by max_dependents_in_batch. Tasks that block many others get higher D.
+
+Combine: score = w_u*U + w_i*I + w_e*E + w_d*D. Normalize to 0–100 for display.
+
+Configurable weights: allow weights to be passed in request or use presets for the four strategies:
+
+Smart Balance (default): e.g. {u: 0.35, i: 0.35, e: 0.2, d: 0.1}
+
+Fastest Wins: {u:0.2, i:0.2, e:0.5, d:0.1}
+
+High Impact: {u:0.2, i:0.6, e:0.1, d:0.1}
+
+Deadline Driven: {u:0.6, i:0.2, e:0.1, d:0.1}
+
+Balance competing priorities: configurable weights let users choose; Smart Balance tuned to prefer urgency + importance balanced with effort. Also include tie-breakers: if scores equal, prefer task with more dependents, then earlier due date, then lower estimated_hours.
+
+Acceptance: scoring produces sensible ordering on sample inputs and top 3 suggestions match expectations.
+
+A5. Endpoints
+
+1) POST /api/tasks/analyze/
+
+Accept: JSON array of tasks (same shape as in prompt) plus optional weights or strategy key.
+
+Response: tasks sorted descending by score, each with score (0-100), normalized components (U,I,E,D), and explanation string.
+
+Errors: return 400 for invalid input / circular dependencies.
+
+2) GET /api/tasks/suggest/
+
+Accept: either tasks stored server-side (not required for assignment) or accept tasks via query body (for simplicity accept tasks JSON via GET body or switch to POST; but to follow requirement, implement GET that accepts tasks via query param tasks= (URL-encoded JSON) OR better: treat suggest as POST too. If requirement mandates GET, we will accept a cached last-analyzed batch or accept URL param.)
+
+Response: top 3 tasks with human-friendly explanation for each choice (e.g., "Past due by 2 days (Urgency high). Importance 9. Blocks 2 other tasks — fix this first.").
+
+Note: For local/simple assignment, implement both endpoints as POST for practicality and cross-origin simplicity; but since your spec asked GET for suggest, we can implement GET that reads tasks from a session or accept strategy param. I’ll implement POST /api/tasks/analyze/ (required) and GET /api/tasks/suggest/?strategy=SmartBalance that uses the last-analyzed batch stored in memory for the running server (or returns an error if none). This satisfies the spec without introducing auth or DB complexities.
+
+Acceptance: endpoints return correct JSON shape, error handling, and status codes.
+
+
+
+Phase B — Frontend
+B1. Input UI
+
+Single task form with required fields + Add to list button
+
+Bulk JSON paste area with validation button (parse and show errors)
+
+“Analyze Tasks” button calls /api/tasks/analyze/ with payload and chosen strategy
+
+B2. Output UI
+
+Sorted list with each item showing title, due_date, importance, estimated_hours, score (0–100), color-coded badge (High ≥70, Medium 40–70, Low <40), and short explanation (from backend)
+
+Top 3 Suggest box for GET /api/tasks/suggest/ (or built client-side by picking first 3 returned)
+
+B3. Sorting strategy control
+
+Dropdown with the four strategies. Changing strategy triggers re-analysis.
+
+B4. UX requirements
+
+Form validation before calls
+
+Loading spinner while API call runs
+
+Show server validation errors cleanly
+
+Responsive layout (mobile-friendly)
+
+Acceptance: basic UI that communicates with API (no auth) and shows sorted results and explanations.
+
+
+
+Phase C — Tests & docs
+
+Unit tests for scoring edge cases: past-due handling, missing fields, circular deps, dependency counts
+
+Integration test: feed sample tasks and assert returned order matches expected
+
+README: How to run backend + frontend locally
+
+Important edge-case handling (quick rules)
+
+Past-due tasks: treat as highest urgency (U near 1). Optionally boost urgency by how many days overdue (cap at some value) to surface them. Always include explicit explanation like "Past due by 2 days — urgency high."
+
+Missing/invalid data: return 400 with field-level errors. For mildly missing data (e.g., missing importance) use reasonable defaults but return a warning in explanation.
+
+Circular dependencies: detect via graph DFS/Kahn; return 400 and list the cycle (IDs/titles). Provide guidance in response on how to fix (remove one dependency).
+
+Configurable algorithm: allow weights via request or via frontend preset dropdown — weights must validate (sum to 1 or be normalized).
+
+Balancing priorities: weights + tie-breakers enable balancing. Provide presets for user mental model; allow custom weight sliders (optional enhancement).
+
+
+
+
+API request/response examples
+
+POST /api/tasks/analyze/ — request body:
+
+{
+  "strategy": "SmartBalance",
+  "tasks": [
+    { "id": "t1", "title": "Fix login bug", "due_date": "2025-11-30", "estimated_hours": 3, "importance": 8, "dependencies": [] },
+    { "id": "t2", "title": "Write tests", "due_date": "2025-11-20", "estimated_hours": 5, "importance": 7, "dependencies": ["t1"] }
+  ]
+}
+
+
+Response (simplified):
+
+{
+  "sorted": [
+    {
+      "id": "t2",
+      "title": "Write tests",
+      "score": 86.2,
+      "components": {"urgency": 0.9, "importance": 0.7, "effort": 0.6, "dependency":0.8},
+      "explanation": "Due soon (10 days). Blocks 1 task. Importance:7. Quick win: moderate."
+    },
+    { "...": "..." }
+  ]
+}
+
+
+GET /api/tasks/suggest/?strategy=Deadline%20Driven
+Response: top 3 with short English reasons.
+
+
+
+
+Tests to write
+
+Circular dependency detection (3+ node cycle)
+
+Past-due mapping (task due yesterday gets higher urgency than due next week)
+
+Dependency impact normalization (one task blocking many gets higher D)
+
+Strategy presets produce different top picks (e.g., Fastest Wins picks shortest task)
+
+Project structure mapping (what we'll create first)
+
+We will start by implementing these files (Phase A1–A4):
+
+tasks/models.py — Task model (simple; or use serializer-only approach for batch)
+
+tasks/serializers.py — validation
+
+tasks/scoring.py — scoring functions, normalization helpers, cycle detection
+
+tasks/views.py — analyze and suggest endpoints
+
+tasks/urls.py — wire endpoints
+
+task_analyzer/urls.py — include tasks.urls
+
+Add unit tests in tasks/tests.py

@@ -1,0 +1,193 @@
+body {
+    font-family: "Segoe UI", sans-serif;
+    background: #eef2f3;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 60%;
+    margin: auto;
+    padding: 20px;
+}
+
+.title {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 36px;
+    letter-spacing: 1px;
+    color: #333;
+}
+
+.card {
+    background: #ffffffaa;
+    padding: 20px;
+    margin: 25px 0;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px #0000001a;
+    backdrop-filter: blur(6px);
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px #00000022;
+}
+
+label {
+    font-weight: 600;
+    display: block;
+    margin-top: 10px;
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 6px;
+    border-radius: 8px;
+    border: 1px solid #bbb;
+    outline: none;
+    transition: 0.25s;
+}
+
+input:focus, textarea:focus, select:focus {
+    border-color: #6c63ff;
+    box-shadow: 0 0 6px #6c63ff55;
+}
+
+.btn {
+    background: #6c63ff;
+    color: white;
+    padding: 12px 20px;
+    margin-top: 20px;
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.25s;
+}
+
+.btn:hover {
+    background: #5848ff;
+    transform: scale(1.02);
+}
+
+.analyze {
+    background: #ff8c42;
+}
+
+.analyze:hover {
+    background: #ff7320;
+}
+
+/* Result card styles */
+.task-card {
+    background: #fff;
+    padding: 12px 15px;
+    margin: 15px 0;
+    border-radius: 12px;
+    box-shadow: 0 5px 12px #00000014;
+    border-left: 6px solid #6c63ff;
+}
+
+.priority-high {
+    border-left-color: #ff3b3b;
+}
+
+.priority-medium {
+    border-left-color: #ffb400;
+}
+
+.priority-low {
+    border-left-color: #4caf50;
+}
+
+/* Eisenhower Matrix Card */
+.card {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    padding: 20px;
+    margin-bottom: 25px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Matrix labels */
+.label-x, .label-y {
+    font-weight: bold;
+    font-size: 1em;
+    color: #333;
+    display: inline-block;
+    margin-bottom: 10px;
+}
+
+/* Matrix container */
+#matrix {
+    display: grid !important;  /* override inline style */
+    grid-template-columns: 1fr 1fr !important;
+    grid-template-rows: 1fr 1fr !important;
+    width: 100% !important;
+    height: 400px !important;
+    border: 2px solid #ccc !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+}
+
+/* Quadrants */
+#Q1, #Q2, #Q3, #Q4 {
+    position: relative !important;  /* override inline */
+    padding: 10px !important;
+    font-size: 0.9em;
+    overflow: auto;
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* Quadrant background colors */
+#Q1 { background-color: #ff6b6b !important; } /* Urgent & Important - Red */
+#Q2 { background-color: #ffca3a !important; } /* Urgent & Not Important - Yellow */
+#Q3 { background-color: #8ac926 !important; } /* Not Urgent & Important - Green */
+#Q4 { background-color: #6a4c93 !important; color: #fff !important; } /* Not Urgent & Not Important - Purple */
+
+/* Task cards inside quadrants */
+#Q1 > div, #Q2 > div, #Q3 > div, #Q4 > div {
+    background: rgba(255,255,255,0.9);
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: 600;
+    margin: 4px;
+    white-space: nowrap;
+    box-shadow: 1px 1px 5px rgba(0,0,0,0.2);
+    cursor: default;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Hover effect for task cards */
+#Q1 > div:hover, #Q2 > div:hover, #Q3 > div:hover, #Q4 > div:hover {
+    transform: scale(1.05);
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+}
+
+/* Optional: scrollbar styling for overflowing tasks */
+#Q1::-webkit-scrollbar,
+#Q2::-webkit-scrollbar,
+#Q3::-webkit-scrollbar,
+#Q4::-webkit-scrollbar {
+    width: 6px;
+}
+
+#Q1::-webkit-scrollbar-thumb,
+#Q2::-webkit-scrollbar-thumb,
+#Q3::-webkit-scrollbar-thumb,
+#Q4::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.3);
+    border-radius: 3px;
+}
+
+/* Quadrant titles (inside quadrants) */
+#Q1::before { content: "Q1: Urgent & Important"; position: absolute; top: 5px; left: 5px; font-weight: bold; font-size: 0.9em; }
+#Q2::before { content: "Q2: Urgent & Not Important"; position: absolute; top: 5px; left: 5px; font-weight: bold; font-size: 0.9em; }
+#Q3::before { content: "Q3: Not Urgent & Important"; position: absolute; top: 5px; left: 5px; font-weight: bold; font-size: 0.9em; }
+#Q4::before { content: "Q4: Not Urgent & Not Important"; position: absolute; top: 5px; left: 5px; font-weight: bold; font-size: 0.9em; }
